@@ -103,6 +103,7 @@
       "verticleInstances": 1
     },
     {
+      "dataBrokerProxyTimeoutMs": 480000,
       "httpPort": 8444,
       "id": "org.cdpg.dx.apiserver.ProxyApiServerVerticle",
       "isAdexInstance": false,
@@ -137,7 +138,7 @@
       "verticleInstances": 1
     }
   ],
-  "version": 2,
+  "version": 3,
   "zookeepers": [
     "zookeeper"
   ]
