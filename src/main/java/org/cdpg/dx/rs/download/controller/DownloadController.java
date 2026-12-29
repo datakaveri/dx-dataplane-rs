@@ -28,6 +28,7 @@ import org.cdpg.dx.rs.download.model.GetRequestModel;
 import org.cdpg.dx.rs.download.service.DownloadService;
 import org.cdpg.dx.auth.appid.AppIdItemAccessHandler;
 import org.cdpg.dx.common.validations.idhandler.GetIdFromPathHandler;
+import org.cdpg.dx.validations.allowedattributes.AllowedAttributes;
 import org.cdpg.dx.validations.idvalidation.IdValidation;
 import org.cdpg.dx.validations.itemandfiltercheck.ItemAccessApplicableFilterHandlerNgsild;
 
@@ -102,9 +103,15 @@ public class DownloadController implements ApiController {
               .setAssetSearch(false)
               .setCountApi(false)
               .build();
+      AllowedAttributes allowedAttributes = AllowedAttributes.from(routingContext);
+      if (allowedAttributes.isHiddenUsedIn(searchQuery)
+          || allowedAttributes.excludesAll(searchQuery.getFilter())) {
+        response.setChunked(false).setStatusCode(204).end();
+        return;
+      }
       // Use scroll-based streaming for POST download
       downloadService
-          .streamElasticDataCsvScroll(searchQuery, id)
+          .streamElasticDataCsvScroll(searchQuery, id, AllowedAttributes.from(routingContext))
           .onSuccess(
               csvStream -> {
                 if (csvStream == null) {
@@ -165,6 +172,10 @@ public class DownloadController implements ApiController {
     }
     String sortOrder = sortBy.split(":")[1];
     sortBy = sortBy.split(":")[0];
+    if (AllowedAttributes.from(routingContext).isHiddenUsedInSort(sortBy)) {
+      response.setChunked(false).setStatusCode(204).end();
+      return;
+    }
 
     JsonArray applicableFilters = RoutingContextHelper.getApplicableFilter(routingContext);
     boolean attrFilter = false;
@@ -176,7 +187,7 @@ public class DownloadController implements ApiController {
 
     // Use scroll-based streaming for GET download
     downloadService
-        .streamElasticDataCsvScroll(getRequestModel)
+        .streamElasticDataCsvScroll(getRequestModel, AllowedAttributes.from(routingContext))
         .onSuccess(
             csvStream -> {
               if (csvStream == null) {

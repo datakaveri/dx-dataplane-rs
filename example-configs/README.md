@@ -221,6 +221,16 @@ from the merged per-verticle `config()`.
 - **Notes / gotchas:** The shipped example is `["*", "http://localhost:4001"]` — the `*` makes
   the second entry redundant, and **must be tightened before production.**
 
+### `commonConfig.alwaysAllowedAttributes`
+
+- **Type:** array of strings, optional, default `["id", "observationDateTime"]`
+- **Purpose:** Attributes a consumer may always read, even when the policy's
+  `constraints.allowedAttributes` does not list them. No effect when the policy has no list or `*`
+- **Example:** `["id", "observationDateTime", "type"]`. Needs a restart to take effect
+- **Notes / gotchas:** The list replaces the default, so keep `observationDateTime` in it. It is
+  the default sort and time field; without it, consumers with a restricted policy get 204 on
+  latest/download requests even when they send no `sort`
+
 ### `commonConfig.controlPlaneDomain`
 
 - **Type / format:** string; **full URL with scheme**, no trailing slash

@@ -29,6 +29,7 @@ import org.cdpg.dx.rs.latest.model.GetRequestModel;
 import org.cdpg.dx.rs.latest.service.LatestService;
 import org.cdpg.dx.auth.appid.AppIdItemAccessHandler;
 import org.cdpg.dx.common.validations.idhandler.GetIdFromPathHandler;
+import org.cdpg.dx.validations.allowedattributes.AllowedAttributes;
 import org.cdpg.dx.validations.idvalidation.IdValidation;
 import org.cdpg.dx.validations.itemandfiltercheck.ItemAccessApplicableFilterHandlerNgsild;
 import org.cdpg.dx.validations.ratelimit.RedisAccessLimitHandler;
@@ -100,13 +101,20 @@ public class LatestController implements ApiController {
               .setAssetSearch(false)
               .setCountApi(false)
               .build();
+      AllowedAttributes allowedAttributes = AllowedAttributes.from(routingContext);
+      if (allowedAttributes.isHiddenUsedIn(searchQuery)
+          || allowedAttributes.excludesAll(searchQuery.getFilter())) {
+        routingContext.response().setStatusCode(204).end();
+        return;
+      }
       latestService
           .postSearch(searchQuery, id)
           .onSuccess(
               searchService -> {
                 ResponseBuilder.sendSuccess(
                     routingContext,
-                    searchService.getElasticsearchResponses(),
+                    AllowedAttributes.from(routingContext)
+                        .filter(searchService.getElasticsearchResponses()),
                     searchService.getPaginationInfo(),
                     urnGenerator);
                 long bytesWritten = routingContext.response().bytesWritten();
@@ -146,6 +154,10 @@ public class LatestController implements ApiController {
     }
     String sortOrder = sortBy.split(":")[1];
     sortBy = sortBy.split(":")[0];
+    if (AllowedAttributes.from(ctx).isHiddenUsedInSort(sortBy)) {
+      ctx.response().setStatusCode(204).end();
+      return;
+    }
     JsonArray applicableFilters = RoutingContextHelper.getApplicableFilter(ctx);
     boolean attrFilter = false;
     if (applicableFilters.contains("ATTR") && !applicableFilters.contains("TEMPORAL")) {
@@ -175,7 +187,7 @@ public class LatestController implements ApiController {
   private void sendResponse(RoutingContext ctx, ResponseModel responseModel) {
     ResponseBuilder.sendSuccess(
         ctx,
-        responseModel.getElasticsearchResponses(),
+        AllowedAttributes.from(ctx).filter(responseModel.getElasticsearchResponses()),
         responseModel.getPaginationInfo(),
         urnGenerator);
   }

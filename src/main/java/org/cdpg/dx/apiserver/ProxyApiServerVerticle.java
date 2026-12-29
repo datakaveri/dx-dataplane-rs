@@ -16,6 +16,7 @@ import org.cdpg.dx.auth.authentication.resolver.GrpcDelegationResolver;
 import org.cdpg.dx.auth.authentication.resolver.JwtResolverImpl;
 import org.cdpg.dx.common.URNGenerator;
 import org.cdpg.dx.rs.rsp.entities.controller.ControllerFactoryProxy;
+import org.cdpg.dx.validations.allowedattributes.AllowedAttributes;
 
 public class ProxyApiServerVerticle extends AbstractApiServerVerticle {
 
@@ -52,6 +53,7 @@ public class ProxyApiServerVerticle extends AbstractApiServerVerticle {
   @Override
   protected List<ApiController> createControllers(
       Vertx vertx, JsonObject config, URNGenerator urnGenerator) {
+    AllowedAttributes.configure(config);
     String host = config.getString("controlplaneHost");
     int port = config.getInteger("controlplaneGrpcPort");
     String keycloakTokenUrl = config.getString("keycloakTokenUrl");

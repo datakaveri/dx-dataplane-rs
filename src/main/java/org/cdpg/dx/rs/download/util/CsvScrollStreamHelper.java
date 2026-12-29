@@ -12,6 +12,7 @@ import org.apache.logging.log4j.Logger;
 import org.cdpg.dx.database.elastic.model.ElasticsearchResponse;
 import org.cdpg.dx.database.elastic.model.QueryModel;
 import org.cdpg.dx.database.elastic.service.ElasticsearchService;
+import org.cdpg.dx.validations.allowedattributes.AllowedAttributes;
 
 /** Helper to stream all data from Elasticsearch using the Scroll API as CSV. */
 public class CsvScrollStreamHelper {
@@ -20,7 +21,10 @@ public class CsvScrollStreamHelper {
   private static final int BATCH_SIZE = 10000;
 
   public static Future<ReadStream<Buffer>> streamCsvScroll(
-      ElasticsearchService elasticsearchService, String index, QueryModel baseQuery) {
+      ElasticsearchService elasticsearchService,
+      String index,
+      QueryModel baseQuery,
+      AllowedAttributes allowedAttributes) {
     return Future.succeededFuture(
         new ReadStream<Buffer>() {
           private Handler<Buffer> dataHandler;
@@ -157,6 +161,9 @@ public class CsvScrollStreamHelper {
                         headers.addAll(resp.getSource().fieldNames());
                       }
                     });
+                // Rows are written from the headers, so this also drops the values.
+                headers.removeIf(
+                    header -> !allowedAttributes.isAllowed(header) || !isRequested(header));
                 LOGGER.debug("Extracted CSV headers: {}", headers);
               }
 
@@ -185,6 +192,15 @@ public class CsvScrollStreamHelper {
             } catch (Exception e) {
               handleError(new RuntimeException("Error processing batch", e));
             }
+          }
+
+          /** The scroll search returns whole records, so the requested fields are applied here. */
+          private boolean isRequested(String header) {
+            List<String> fields = baseQuery.getIncludeFields();
+            return fields == null
+                || fields.isEmpty()
+                || fields.stream()
+                    .anyMatch(field -> field.equals(header) || field.startsWith(header + "."));
           }
 
           private void continueScrolling() {

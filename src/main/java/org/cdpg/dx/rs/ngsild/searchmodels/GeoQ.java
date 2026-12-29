@@ -28,6 +28,7 @@ public class GeoQ {
     this.geometry = geoQuery.getGeometry();
     this.geoproperty = geoQuery.getGeoproperty();
     this.geoRel = geoQuery.getGeorel().getRelation();
+    this.maxDistance = geoQuery.getGeorel().getMaxDistance();
 
     if (geoQuery.getCoordinates() != null) {
       JsonArray coordinates = geoQuery.getCoordinates();

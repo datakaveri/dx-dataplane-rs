@@ -30,6 +30,7 @@ import org.cdpg.dx.rs.validation.ngsild.NGSILDParamsValidator;
 import org.cdpg.dx.auth.appid.AppIdItemAccessHandler;
 import org.cdpg.dx.common.validations.idhandler.GetIdFromBodyHandler;
 import org.cdpg.dx.common.validations.idhandler.GetIdFromParams;
+import org.cdpg.dx.validations.allowedattributes.AllowedAttributes;
 import org.cdpg.dx.validations.idvalidation.IdValidation;
 import org.cdpg.dx.validations.itemandfiltercheck.ItemAccessApplicableFilterHandlerNgsild;
 
@@ -142,8 +143,8 @@ public class NGSILDSearchController implements ApiController {
           isTemporal);
       // Validate geo Fields
       ngsildParamsValidator.validateGeometry(
-          requestConvertedParam.get(NGSILDQUERY_GEOPROPERTY),
           requestConvertedParam.get(NGSILDQUERY_GEOMETRY),
+          requestConvertedParam.get(NGSILDQUERY_GEOREL),
           requestConvertedParam.get(NGSILDQUERY_COORDINATES));
       ngsildParamsValidator.validateQ(requestConvertedParam.get(NGSILDQUERY_Q));
       ngsildParamsValidator.validatePick(requestConvertedParam.get(NGSILDQUERY_PICK));
@@ -158,6 +159,11 @@ public class NGSILDSearchController implements ApiController {
     HttpServerResponse response = context.response();
     NGSILDQueryParams ngsildQueryParams = new NGSILDQueryParams(requestJson);
 
+    AllowedAttributes allowedAttributes = AllowedAttributes.from(context);
+    if (allowedAttributes.isHiddenUsedIn(ngsildQueryParams)) {
+      context.response().setStatusCode(204).end();
+      return;
+    }
     if (ngsildQueryParams.isCount()) {
       ngsildService
           .getEntitiesAttributeSearchCount(ngsildQueryParams)
@@ -189,6 +195,11 @@ public class NGSILDSearchController implements ApiController {
                 context.fail(err);
               });
     } else {
+      if (allowedAttributes.excludesAll(ngsildQueryParams.getPick())) {
+        response.setStatusCode(204).end();
+        return;
+      }
+      allowedAttributes.limitOrSetPick(ngsildQueryParams);
       if (ngsildQueryParams.getPageFrom() + ngsildQueryParams.getPageSize() > 50000) {
         context.fail(
             new DxBadRequestException(
@@ -332,8 +343,8 @@ public class NGSILDSearchController implements ApiController {
 
       // Validate geo Fields
       ngsildParamsValidator.validateGeometry(
-          params.get(NGSILDQUERY_GEOPROPERTY),
           params.get(NGSILDQUERY_GEOMETRY),
+          params.get(NGSILDQUERY_GEOREL),
           params.get(NGSILDQUERY_COORDINATES));
 
       ngsildParamsValidator.validateQ(params.get(NGSILDQUERY_Q));
@@ -347,6 +358,11 @@ public class NGSILDSearchController implements ApiController {
     }
     HttpServerResponse response = routingContext.response();
     NGSILDQueryParams ngsildQueryParams = new NGSILDQueryParams(params);
+    AllowedAttributes allowedAttributes = AllowedAttributes.from(routingContext);
+    if (allowedAttributes.isHiddenUsedIn(ngsildQueryParams)) {
+      routingContext.response().setStatusCode(204).end();
+      return;
+    }
     if (ngsildQueryParams.isCount()) {
       ngsildService
           .getEntitiesAttributeSearchCount(ngsildQueryParams)
@@ -378,6 +394,11 @@ public class NGSILDSearchController implements ApiController {
                 routingContext.fail(err);
               });
     } else {
+      if (allowedAttributes.excludesAll(ngsildQueryParams.getPick())) {
+        response.setStatusCode(204).end();
+        return;
+      }
+      allowedAttributes.limitOrSetPick(ngsildQueryParams);
       if (ngsildQueryParams.getPageFrom() + ngsildQueryParams.getPageSize() > 50000) {
         routingContext.fail(
             new DxBadRequestException(
@@ -535,8 +556,8 @@ public class NGSILDSearchController implements ApiController {
           isTemporal);
       // Validate geo Fields
       ngsildParamsValidator.validateGeometry(
-          requestConvertedParam.get(NGSILDQUERY_GEOPROPERTY),
           requestConvertedParam.get(NGSILDQUERY_GEOMETRY),
+          requestConvertedParam.get(NGSILDQUERY_GEOREL),
           requestConvertedParam.get(NGSILDQUERY_COORDINATES));
       ngsildParamsValidator.validateQ(requestConvertedParam.get(NGSILDQUERY_Q));
       ngsildParamsValidator.validatePick(requestConvertedParam.get(NGSILDQUERY_PICK));
@@ -551,6 +572,11 @@ public class NGSILDSearchController implements ApiController {
     HttpServerResponse response = context.response();
     NGSILDQueryParams ngsildQueryParams = new NGSILDQueryParams(requestJson);
 
+    AllowedAttributes allowedAttributes = AllowedAttributes.from(context);
+    if (allowedAttributes.isHiddenUsedIn(ngsildQueryParams)) {
+      context.response().setStatusCode(204).end();
+      return;
+    }
     if (ngsildQueryParams.isCount()) {
       ngsildService
           .getTemporalSearchCount(ngsildQueryParams)
@@ -582,6 +608,11 @@ public class NGSILDSearchController implements ApiController {
                 context.fail(err);
               });
     } else {
+      if (allowedAttributes.excludesAll(ngsildQueryParams.getPick())) {
+        response.setStatusCode(204).end();
+        return;
+      }
+      allowedAttributes.limitOrSetPick(ngsildQueryParams);
       if (ngsildQueryParams.getPageFrom() + ngsildQueryParams.getPageSize() > 50000) {
         context.fail(
             new DxBadRequestException(
@@ -732,8 +763,8 @@ public class NGSILDSearchController implements ApiController {
 
       // Validate geo Fields
       ngsildParamsValidator.validateGeometry(
-          params.get(NGSILDQUERY_GEOPROPERTY),
           params.get(NGSILDQUERY_GEOMETRY),
+          params.get(NGSILDQUERY_GEOREL),
           params.get(NGSILDQUERY_COORDINATES));
 
       ngsildParamsValidator.validateQ(params.get(NGSILDQUERY_Q));
@@ -747,6 +778,11 @@ public class NGSILDSearchController implements ApiController {
     }
     HttpServerResponse response = routingContext.response();
     NGSILDQueryParams ngsildQueryParams = new NGSILDQueryParams(params);
+    AllowedAttributes allowedAttributes = AllowedAttributes.from(routingContext);
+    if (allowedAttributes.isHiddenUsedIn(ngsildQueryParams)) {
+      routingContext.response().setStatusCode(204).end();
+      return;
+    }
     if (ngsildQueryParams.isCount()) {
       ngsildService
           .getTemporalSearchCount(ngsildQueryParams)
@@ -778,6 +814,11 @@ public class NGSILDSearchController implements ApiController {
                 routingContext.fail(err);
               });
     } else {
+      if (allowedAttributes.excludesAll(ngsildQueryParams.getPick())) {
+        response.setStatusCode(204).end();
+        return;
+      }
+      allowedAttributes.limitOrSetPick(ngsildQueryParams);
       if (ngsildQueryParams.getPageFrom() + ngsildQueryParams.getPageSize() > 50000) {
         routingContext.fail(
             new DxBadRequestException(
