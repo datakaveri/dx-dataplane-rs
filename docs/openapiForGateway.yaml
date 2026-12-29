@@ -19,7 +19,7 @@ info:
     \ sample could be replaced with respective token value [Also refer Tokens section\
     \ [here](#section/Tokens)]\n - The `<payload>` in the request sample\
     \ could be replaced with the payload given adjacent to the request sample\n\n\n\
-    # Tokens\nAll the ***Search API***  calls to the dataplane server proxy should\
+    # Attribute-level access\nA provider's policy can limit which attributes a consumer may read (`allowedAttributes`).\n- If the policy has no list, or the list contains `*`, all attributes are returned.\n- Otherwise only the listed attributes are returned, plus `id` and `observationDateTime` by default.\n- Requested attributes that are not allowed are left out of the response.\n- The response is `204` if none of the requested attributes is allowed, or if the query filters or sorts on an attribute that is not allowed.\n\n# Tokens\nAll the ***Search API***  calls to the dataplane server proxy should\
     \ now contain a valid data exchange token presented in the query header.\
     \ To search (or) access an *Open* resource, the consumer should present a valid\
     \ data exchange token. To search (or) access a *Secure / Closed* resource,\
@@ -111,7 +111,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/entityresponse'
         204:
-          description: Empty Response
+          description: No matching data. With a policy that limits attributes, it can also mean that none of the requested attributes is allowed, or that the query filters or sorts on an attribute that is not allowed.
         400:
           content:
             application/json:
@@ -284,7 +284,7 @@ paths:
                   - $ref: '#/components/schemas/spatialAttributeEntityresponse2'
                   - $ref: '#/components/schemas/countResponse'
         204:
-          description: Empty Response
+          description: No matching data. With a policy that limits attributes, it can also mean that none of the requested attributes is allowed, or that the query filters or sorts on an attribute that is not allowed.
         400:
           content:
             application/json:
@@ -446,7 +446,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/entityresponse'
         204:
-          description: Empty Response
+          description: No matching data. With a policy that limits attributes, it can also mean that none of the requested attributes is allowed, or that the query filters or sorts on an attribute that is not allowed.
         400:
           content:
             application/json:
@@ -629,7 +629,7 @@ paths:
                   - $ref: '#/components/schemas/spatialAttributeEntityresponse2'
                   - $ref: '#/components/schemas/countResponse'
         204:
-          description: Empty Response
+          description: No matching data. With a policy that limits attributes, it can also mean that none of the requested attributes is allowed, or that the query filters or sorts on an attribute that is not allowed.
         400:
           content:
             application/json:
@@ -784,7 +784,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/entityresponse'
         204:
-          description: Empty Response
+          description: No matching data. With a policy that limits attributes, it can also mean that none of the requested attributes is allowed, or that the query filters or sorts on an attribute that is not allowed.
         400:
           content:
             application/json:
@@ -906,7 +906,7 @@ paths:
                   - $ref: '#/components/schemas/spatialAttributeEntityresponse2'
                   - $ref: '#/components/schemas/countResponse'
         204:
-          description: Empty Response
+          description: No matching data. With a policy that limits attributes, it can also mean that none of the requested attributes is allowed, or that the query filters or sorts on an attribute that is not allowed.
         400:
           content:
             application/json:
@@ -1015,7 +1015,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/entityresponse'
         204:
-          description: Empty Response
+          description: No matching data. With a policy that limits attributes, it can also mean that none of the requested attributes is allowed, or that the query filters or sorts on an attribute that is not allowed.
         400:
           content:
             application/json:
@@ -1143,7 +1143,7 @@ paths:
                   - $ref: '#/components/schemas/spatialAttributeEntityresponse2'
                   - $ref: '#/components/schemas/countResponse'
         204:
-          description: Empty Response
+          description: No matching data. With a policy that limits attributes, it can also mean that none of the requested attributes is allowed, or that the query filters or sorts on an attribute that is not allowed.
         400:
           content:
             application/json:

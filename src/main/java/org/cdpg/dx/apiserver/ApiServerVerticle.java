@@ -17,6 +17,7 @@ import org.cdpg.dx.auth.authentication.resolver.GrpcAppCredentialsResolver;
 import org.cdpg.dx.auth.authentication.resolver.GrpcDelegationResolver;
 import org.cdpg.dx.auth.authentication.resolver.JwtResolverImpl;
 import org.cdpg.dx.common.URNGenerator;
+import org.cdpg.dx.validations.allowedattributes.AllowedAttributes;
 
 public class ApiServerVerticle extends AbstractApiServerVerticle {
 
@@ -53,6 +54,7 @@ public class ApiServerVerticle extends AbstractApiServerVerticle {
   @Override
   protected List<ApiController> createControllers(
       Vertx vertx, JsonObject config, URNGenerator urnGenerator) {
+    AllowedAttributes.configure(config);
     String host = config.getString("controlplaneHost");
     int port = config.getInteger("controlplaneGrpcPort");
     String keycloakTokenUrl = config.getString("keycloakTokenUrl");

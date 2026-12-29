@@ -48,6 +48,7 @@ import org.cdpg.dx.rs.ngsild.queryparams.NGSILDQueryParams;
 import org.cdpg.dx.rs.ngsild.util.Util;
 import org.cdpg.dx.rs.rsp.gateway.util.GatewayParamValidator;
 import org.cdpg.dx.rs.rsp.gateway.util.QueryMapper2;
+import org.cdpg.dx.validations.allowedattributes.AllowedAttributes;
 import org.cdpg.dx.validations.idvalidation.IdValidation;
 import org.cdpg.dx.validations.itemandfiltercheck.ItemAccessApplicableFilterHandlerGateway;
 
@@ -211,6 +212,13 @@ public class GatewayController implements ApiController {
     HttpServerResponse response = ctx.response();
     NGSILDQueryParams gatewayQueryParams = new NGSILDQueryParams(requestJson);
     LOGGER.debug("Constructed gatewayQueryParams: {}", gatewayQueryParams);
+    AllowedAttributes allowedAttributes = AllowedAttributes.from(ctx);
+    if (allowedAttributes.isHiddenUsedIn(gatewayQueryParams)
+        || allowedAttributes.excludesAll(gatewayQueryParams.getPick())) {
+      ctx.response().setStatusCode(204).end();
+      return;
+    }
+    allowedAttributes.limitPick(gatewayQueryParams);
     JsonObject jsonQuery = new QueryMapper2().toJson(gatewayQueryParams, isTemporalApi);
     jsonQuery.put(IUDX_INSTANCEID, instanceId);
     jsonQuery.put(HEADER_PUBLIC_KEY, publicKey);
@@ -241,7 +249,10 @@ public class GatewayController implements ApiController {
                     .putHeader(NGSILD_LIMIT, String.valueOf(gatewayQueryParams.getPageSize()))
                     .putHeader(NGSILD_OFFSET, String.valueOf(gatewayQueryParams.getPageFrom()))*/
                     .setStatusCode(200)
-                    .end(rpcResponse.getJsonArray("results").encodePrettily());
+                    .end(
+                        allowedAttributes
+                            .filter(rpcResponse.getJsonArray("results"))
+                            .encodePrettily());
                 long bytesWritten = response.bytesWritten();
                 RoutingContextHelper.setResponseSize(ctx, bytesWritten);
                 AuditLog auditLog =
@@ -316,6 +327,13 @@ public class GatewayController implements ApiController {
 
     NGSILDQueryParams gatewayQueryParams = new NGSILDQueryParams(params);
     LOGGER.debug("Constructed gatewayQueryParams: {}", gatewayQueryParams);
+    AllowedAttributes allowedAttributes = AllowedAttributes.from(ctx);
+    if (allowedAttributes.isHiddenUsedIn(gatewayQueryParams)
+        || allowedAttributes.excludesAll(gatewayQueryParams.getPick())) {
+      ctx.response().setStatusCode(204).end();
+      return;
+    }
+    allowedAttributes.limitPick(gatewayQueryParams);
     JsonObject jsonQuery = new QueryMapper2().toJson(gatewayQueryParams, isTemporalApi);
     jsonQuery.put(IUDX_INSTANCEID, instanceId);
     jsonQuery.put(HEADER_PUBLIC_KEY, publicKey);
@@ -347,7 +365,10 @@ public class GatewayController implements ApiController {
                     .putHeader(NGSILD_LIMIT, String.valueOf(gatewayQueryParams.getPageSize()))
                     .putHeader(NGSILD_OFFSET, String.valueOf(gatewayQueryParams.getPageFrom()))*/
                     .setStatusCode(200)
-                    .end(rpcResponse.getJsonArray("results").encodePrettily());
+                    .end(
+                        allowedAttributes
+                            .filter(rpcResponse.getJsonArray("results"))
+                            .encodePrettily());
                 long bytesWritten = response.bytesWritten();
                 RoutingContextHelper.setResponseSize(ctx, bytesWritten);
                 AuditLog auditLog =

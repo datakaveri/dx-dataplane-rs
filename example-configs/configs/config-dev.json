@@ -1,6 +1,10 @@
 {
   "clusterId": "iudx-rs-cluster",
   "commonConfig": {
+    "alwaysAllowedAttributes": [
+      "id",
+      "observationDateTime"
+    ],
     "appIdCacheMaxSize": 1000,
     "appIdCacheTtlMinutes": 5,
     "appIdRevokeExchange": "revoked-appid",
