@@ -32,6 +32,8 @@
     responses:
       '200':
         description: Success
+      '204':
+        description: No content. With a policy that limits attributes, this means that none of the requested attributes is allowed, or that the query filters or sorts on an attribute that is not allowed.
       '401':
         content:
           application/json:
@@ -94,6 +96,8 @@
     responses:
       '200':
         description: Success
+      '204':
+        description: No content. With a policy that limits attributes, this means that none of the requested attributes is allowed, or that the query filters or sorts on an attribute that is not allowed.
       '401':
         content:
           application/json:
