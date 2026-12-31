@@ -1,6 +1,10 @@
 {
   "clusterId": "iudx-rs-cluster",
   "commonConfig": {
+    "alwaysAllowedAttributes": [
+      "id",
+      "observationDateTime"
+    ],
     "appIdCacheMaxSize": 1000,
     "appIdCacheTtlMinutes": 5,
     "appIdRevokeExchange": "revoked-appid",
@@ -138,7 +142,7 @@
       "verticleInstances": 1
     }
   ],
-  "version": 4,
+  "version": 5,
   "zookeepers": [
     "zookeeper"
   ]

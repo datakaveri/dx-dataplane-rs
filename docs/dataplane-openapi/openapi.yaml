@@ -10,6 +10,13 @@ info:
     It enables *Providers* of datasources to publish data as per the DX(Data exchange) data descriptor.
     It enables *Consumers* of datasources to search and query for data using HTTPs APIs.
 
+    # Attribute-level access
+    A provider's policy can limit which attributes a consumer may read (`allowedAttributes`).
+    - If the policy has no list, or the list contains `*`, all attributes are returned.
+    - Otherwise only the listed attributes are returned, plus `id` and `observationDateTime` by default.
+    - Requested attributes that are not allowed are left out of the response.
+    - The response is `204` if none of the requested attributes is allowed, or if the query filters or sorts on an attribute that is not allowed.
+
     # Configurations
     - **Server**:
       - In the doc, we display the server url to be https://${HOSTNAME} with the hostname as ${HOSTNAME}

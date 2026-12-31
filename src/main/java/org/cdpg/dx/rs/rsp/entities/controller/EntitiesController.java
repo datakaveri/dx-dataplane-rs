@@ -33,6 +33,7 @@ import org.cdpg.dx.rs.query.QueryMapper;
 import org.cdpg.dx.rs.query.QueryRequest;
 import org.cdpg.dx.rs.query.Util;
 import org.cdpg.dx.rs.validation.ParamsValidator;
+import org.cdpg.dx.validations.allowedattributes.AllowedAttributes;
 import org.cdpg.dx.validations.idvalidation.IdValidation;
 import org.cdpg.dx.validations.itemandfiltercheck.ItemAccessApplicableFilterHandlerGateway;
 
@@ -158,6 +159,19 @@ public class EntitiesController implements ApiController {
     QueryRequest queryRequest = Util.queryRequestFromParams(params);
     NGSILDQueryParams ngsildQuery = new NGSILDQueryParams(queryRequest);
     LOGGER.debug("Constructed NGSILDQueryParams: {}", ngsildQuery);
+    AllowedAttributes allowedAttributes = AllowedAttributes.from(ctx);
+    String timeProperty =
+        ngsildQuery.getTemporalRelation() == null
+            ? null
+            : ngsildQuery.getTemporalRelation().getTimeProperty();
+    if (allowedAttributes.isHiddenUsedInQ(ngsildQuery.getQ())
+        || allowedAttributes.isHiddenUsedIn("geoproperty", ngsildQuery.getGeoProperty())
+        || allowedAttributes.isHiddenUsedIn("timeproperty", timeProperty)
+        || allowedAttributes.excludesAll(ngsildQuery.getAttrs())) {
+      ctx.response().setStatusCode(204).end();
+      return;
+    }
+    ngsildQuery.setAttrs(allowedAttributes.intersect(ngsildQuery.getAttrs()));
     JsonObject jsonQuery = new QueryMapper().toJson(ngsildQuery, isTemporalApi);
     jsonQuery.put(IUDX_INSTANCEID, instanceId);
     jsonQuery.put(HEADER_PUBLIC_KEY, publicKey);
@@ -176,7 +190,10 @@ public class EntitiesController implements ApiController {
 
               if (statusCode >= 200 && statusCode < 300) {
                 // success
-                ResponseBuilder.sendSuccess(ctx, rpcResponse.getJsonArray("results"), urnGenerator);
+                ResponseBuilder.sendSuccess(
+                    ctx,
+                    allowedAttributes.filter(rpcResponse.getJsonArray("results")),
+                    urnGenerator);
                 long bytesWritten = ctx.response().bytesWritten();
                 RoutingContextHelper.setResponseSize(ctx, bytesWritten);
                 AuditLog auditLog =
@@ -243,6 +260,19 @@ public class EntitiesController implements ApiController {
 
     QueryRequest queryRequest = Util.queryRequestFromBody(body);
     NGSILDQueryParams ngsildQuery = new NGSILDQueryParams(queryRequest);
+    AllowedAttributes allowedAttributes = AllowedAttributes.from(ctx);
+    String timeProperty =
+        ngsildQuery.getTemporalRelation() == null
+            ? null
+            : ngsildQuery.getTemporalRelation().getTimeProperty();
+    if (allowedAttributes.isHiddenUsedInQ(ngsildQuery.getQ())
+        || allowedAttributes.isHiddenUsedIn("geoproperty", ngsildQuery.getGeoProperty())
+        || allowedAttributes.isHiddenUsedIn("timeproperty", timeProperty)
+        || allowedAttributes.excludesAll(ngsildQuery.getAttrs())) {
+      ctx.response().setStatusCode(204).end();
+      return;
+    }
+    ngsildQuery.setAttrs(allowedAttributes.intersect(ngsildQuery.getAttrs()));
     JsonObject jsonQuery = new QueryMapper().toJson(ngsildQuery, isTemporalApi);
     jsonQuery.put(IUDX_INSTANCEID, instanceId);
     jsonQuery.put(HEADER_PUBLIC_KEY, publicKey);
@@ -260,7 +290,10 @@ public class EntitiesController implements ApiController {
 
               if (statusCode >= 200 && statusCode < 300) {
                 // success
-                ResponseBuilder.sendSuccess(ctx, rpcResponse.getJsonArray("results"), urnGenerator);
+                ResponseBuilder.sendSuccess(
+                    ctx,
+                    allowedAttributes.filter(rpcResponse.getJsonArray("results")),
+                    urnGenerator);
                 long bytesWritten = ctx.response().bytesWritten();
                 RoutingContextHelper.setResponseSize(ctx, bytesWritten);
                 AuditLog auditLog =
