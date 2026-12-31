@@ -1,7 +1,8 @@
 pipeline {
   environment {
-    devRegistry = 'ghcr.io/datakaveri/dataplane-rs-dev'
-    registryUri = 'https://ghcr.io'
+    imageRegistry = 'ghcr.io'
+    imageRepository = 'datakaveri/dataplane-rs'
+    registryUri = "https://${imageRegistry}"
     registryCredential = 'datakaveri-ghcr'
     GIT_HASH = GIT_COMMIT.take(7)
   }
@@ -26,7 +27,7 @@ pipeline {
             triggeredBy cause: 'UserIdCause'
           }
           expression {
-            return env.BRANCH_NAME == 'dev' || env.BRANCH_NAME.startsWith('PR-');
+            return env.BRANCH_NAME == 'dev' || env.BRANCH_NAME.startsWith('PR-') || env.BRANCH_NAME.startsWith('stable/');
           }
         }
       }
@@ -50,14 +51,22 @@ pipeline {
               echo 'Pulled - ' + env.GIT_BRANCH
 
               DX_COMMON_COMMIT = sh(
-                script: "git ls-remote https://github.com/datakaveri/dx-common.git refs/heads/dev | cut -f1",
+                script: "git ls-remote https://github.com/datakaveri/dx-common.git refs/heads/${env.BRANCH_NAME} | cut -f1",
                 returnStdout: true
               ).trim()
+
+              if (!DX_COMMON_COMMIT) {
+                echo "No dx-common branch matching '${env.BRANCH_NAME}', falling back to dev"
+                DX_COMMON_COMMIT = sh(
+                  script: "git ls-remote https://github.com/datakaveri/dx-common.git refs/heads/dev | cut -f1",
+                  returnStdout: true
+                ).trim()
+              }
 
               echo "DX_COMMON_COMMIT=${DX_COMMON_COMMIT}"
 
               devImage = docker.build(
-                devRegistry,
+                "${imageRegistry}/${imageRepository}",
                 "--build-arg CACHE_BUST=${DX_COMMON_COMMIT} -f ./docker/dev.dockerfile ."
               )
             }
@@ -115,6 +124,18 @@ pipeline {
           }
         }
 
+        stage('Push Images') {
+          steps {
+            script {
+              def tagSuffix = env.CONFIG_CHANGED == 'true' ? '-C' : ''
+              env.IMAGE_TAG = "${env.BRANCH_NAME.replace('/', '-')}-${env.GIT_HASH}${tagSuffix}"
+              docker.withRegistry(registryUri, registryCredential) {
+                devImage.push(env.IMAGE_TAG)
+              }
+            }
+          }
+        }
+
         stage('Continuous Deployment') {
           when {
             expression {
@@ -124,30 +145,18 @@ pipeline {
 
           stages {
 
-            stage('Push Images') {
+            stage('EKS Helm deployment') {
               steps {
                 script {
-                  def tagSuffix = env.CONFIG_CHANGED == 'true' ? '-C' : ''
-                  env.IMAGE_TAG = "1.0.0-${env.GIT_HASH}${tagSuffix}"
-                  docker.withRegistry(registryUri, registryCredential) {
-                    devImage.push(env.IMAGE_TAG)
-                  }
+                  sh "ssh ubuntu@dev-eks 'cd v2-deployments/iudx/iudx-installer/K8s-deployment/Charts/dataplane-rs && helm upgrade dataplane-rs . -n dataplane-rs --rollback-on-failure --timeout 5m --reuse-values --set image.registry=${imageRegistry} --set image.repository=${imageRepository} --set image.tag=${env.IMAGE_TAG}'"
+                }
+              }
+              post{
+                failure{
+                  error "Failed to deploy image to EKS via Helm"
                 }
               }
             }
-
-                stage('EKS Helm deployment') {
-                  steps {
-                    script {
-                      sh "ssh ubuntu@dev-eks 'cd v2-deployments/iudx/iudx-installer/K8s-deployment/Charts/dataplane-rs && helm upgrade dataplane-rs . -n dataplane-rs --rollback-on-failure --timeout 5m --reuse-values --set image.repository=${devRegistry} --set image.tag=${env.IMAGE_TAG}'"
-                    }
-                  }
-                  post{
-                    failure{
-                      error "Failed to deploy image to EKS via Helm"
-                    }
-                  }
-                }
 
           }
         }
@@ -159,7 +168,7 @@ pipeline {
   post{
     failure{
       script{
-        if (env.BRANCH_NAME == 'dev')
+        if (env.BRANCH_NAME == 'dev' || env.BRANCH_NAME.startsWith('stable/'))
         emailext recipientProviders: [buildUser(), developers()],
         to: '$AAA_RECIPIENTS, $DEFAULT_RECIPIENTS',
         subject: '$PROJECT_NAME - Build # $BUILD_NUMBER - $BUILD_STATUS!',
